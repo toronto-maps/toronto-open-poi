@@ -5,7 +5,8 @@ The verdicts, in the order they are decided:
   not-poi   the archive says this is a kitchen inside a school or a processing
             plant -- licensed, but not a shopfront anyone would map.
   matched   OSM already has this business: the address key agrees and so does the
-            name, or the name agrees within 150 m.
+            name, or the name agrees within 150 m. An OSM alt_name or official_name
+            that agrees counts as the name agreeing.
   enrich    OSM has the business but no address on it -- we could supply one.
   conflict  OSM has a POI at this address under a different name. Either a
             turnover OSM has not caught, or a venue the address cannot resolve.
@@ -24,7 +25,7 @@ import json
 import math
 
 from src import config
-from src.reduce import address_key, name_key
+from src.reduce import address_key, name_key, osm_name_keys
 
 NAME_RADIUS_M = 150
 BUILDING_RADIUS_M = 50
@@ -73,6 +74,7 @@ def load_osm(path, want_kinds=True):
             else 'shop=' + tags.get('shop', '?')
         out.append(dict(
             id='%s/%s' % (e['type'], e['id']), name=tags.get('name'),
+            name_keys=osm_name_keys(tags),
             housenumber=tags.get('addr:housenumber'), street=tags.get('addr:street'),
             postcode=tags.get('addr:postcode'),
             key=address_key(tags.get('addr:housenumber'), tags.get('addr:street')),
@@ -110,7 +112,7 @@ def classify(records, gaz):
         hit = how = None
         candidates = [o for o in by_key.get(r['key'], ()) if o['kind'] in kinds] if r['key'] else []
         if candidates:
-            agreeing = [o for o in candidates if o['name'] and name_key(o['name']) == mine]
+            agreeing = [o for o in candidates if mine in o['name_keys']]
             if agreeing:
                 hit, how = agreeing[0], 'address+name'
             else:
@@ -129,7 +131,7 @@ def classify(records, gaz):
 
         if not hit and mine:
             nearby = [(o, d) for o, d in index.near(r['alat'], r['alon'], NAME_RADIUS_M)
-                      if o['kind'] in kinds and o['name'] and name_key(o['name']) == mine]
+                      if o['kind'] in kinds and mine in o['name_keys']]
             if nearby:
                 nearby.sort(key=lambda x: x[1])
                 hit, how = nearby[0][0], 'name+proximity'

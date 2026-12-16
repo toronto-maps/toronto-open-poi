@@ -10,7 +10,7 @@ import re
 from accordeur import collapse_conventions, expand_street_name
 
 from src import config
-from src.reduce import NUM, name_key, restore_case
+from src.reduce import NUM, name_key, osm_name_keys, restore_case
 
 # How a row of the comparison table reads.
 # One character each: a comparison row is repeated ~130,000 times across the file.
@@ -103,12 +103,12 @@ def source_tags(rec):
     return tags
 
 
-def _state(tag, osm_value, src_value):
+def _state(tag, osm_value, src_value, osm_tags):
     if osm_value and src_value:
         if osm_value == src_value:
             return SAME
         if tag == 'name':
-            return CONV if name_key(osm_value) == name_key(src_value) else DIFF
+            return CONV if name_key(src_value) in osm_name_keys(osm_tags) else DIFF
         if tag == 'addr:street':
             return CONV if collapse_conventions(osm_value) == collapse_conventions(src_value) \
                 else DIFF
@@ -134,5 +134,5 @@ def compare(rec, osm_tags):
         o, s = osm.get(tag), src.get(tag)
         if not o and not s:
             continue
-        rows.append([tag, o, s, _state(tag, o, s)])
+        rows.append([tag, o, s, _state(tag, o, s, osm_tags or {})])
     return rows

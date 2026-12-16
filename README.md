@@ -69,7 +69,8 @@ red.](docs/explorer.png)
 Click any dot and the popup puts **both sides in OSM tag shape, side by side** — what the
 element carries now against what the licence says it should. Green rows are tags an edit
 would add; red rows are the two disagreeing; `≈` marks values that differ only by
-abbreviation or case (`Oakwood Ave` against `Oakwood Avenue`). The table's `+n` / `≠n`
+abbreviation or case (`Oakwood Ave` against `Oakwood Avenue`), or a name that OSM has under
+`alt_name` or `official_name`. The table's `+n` / `≠n`
 pills are the same counts per row. Translating a licence into tags is a judgement call, so
 it lives in one place, `src/tags.py`, and the source spelling is always shown beside the
 guess.
@@ -81,7 +82,7 @@ acting on it would mean:
 |---|---|
 | **would create** | nothing in OSM at this address or by this name — a POI this data would add |
 | **would address** | OSM has the business but no `addr:*`; we could supply street, unit and postcode |
-| **name conflict** | OSM has a POI at this address under a different name — a turnover it missed, or a mall the address cannot resolve |
+| **name conflict** | OSM has a POI at this address under a different name, `alt_name` and `official_name` included — a turnover it missed, or a mall the address cannot resolve |
 | **already in OSM** | address and name both agree, or the name agrees within 150 m |
 | **OSM, unlicensed** | mapped at a confirmed Toronto address with no licence behind it — closed, mis-tagged, or missed |
 | **not a POI** | a kitchen inside a school, nursing home or processing plant |
@@ -108,7 +109,7 @@ first. No import has been proposed, and this is not one.
 
 **The code and the published data are not under the same terms**, and the reason is
 worth knowing: `candidates.geojson` carries OSM element ids, tag values and
-coordinates for ~10,300 features, and 1,069 features that are nothing but OSM data.
+coordinates for ~10,300 features, and 1,065 features that are nothing but OSM data.
 Under ODbL that makes it a *derivative database*, not a produced work, so the
 share-alike condition applies to the file itself.
 

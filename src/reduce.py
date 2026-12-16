@@ -186,6 +186,19 @@ def name_key(name):
     return re.sub(r'\s+', ' ', STOPWORDS.sub('', s)).strip()
 
 
+def osm_name_keys(tags):
+    """``name_key`` of every name an OSM feature goes by: name, official_name, and
+    each semicolon-separated alt_name.
+
+    A licence says "Popeyes Louisiana Kitchen" where OSM has name=Popeyes and the long
+    form in official_name. Empty without a ``name``, as an unnamed feature never agrees.
+    """
+    if not tags.get('name'):
+        return set()
+    others = [tags.get('official_name'), *tags.get('alt_name', '').split(';')]
+    return {name_key(tags['name'])} | ({name_key(n) for n in others} - {''})
+
+
 def _twin_key(rec):
     """Identity for deduplication -- deliberately stricter than ``name_key``.
 

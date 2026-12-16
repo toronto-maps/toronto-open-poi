@@ -54,7 +54,8 @@ easy, low-risk task. The 63.7% with no overlap are the interesting residue: turn
 OSM missed, or a mall the address key cannot resolve.
 
 Token containment over `name_key` is the whole test; `notes/` has the one-off that
-produced the table above.
+produced the table above. (It predates 2026-12-15, when an agreeing OSM `alt_name` or
+`official_name` began to count as a match and took 55 out of `conflict`.)
 
 ### `name_key` does not fold `&` into `and`
 
@@ -134,7 +135,7 @@ Other things worth building, roughly in order of value per unit of work:
    separately from the build date — right now one date implies both are fresh.
 3. **MapRoulette export.** The `new` and `enrich` sets are already the right shape,
    and MapRoulette gives per-task review, which is the honest way to use this.
-4. **The `orphan` layer as a closure detector.** 1,069 OSM POIs at a confirmed
+4. **The `orphan` layer as a closure detector.** 1,065 OSM POIs at a confirmed
    Toronto address with no licence behind them. Cross-referenced against DineSafe's
    last-inspection dates, that is a "probably closed, please survey" list — useful to
    OSM in a way nothing else here is, because it removes rather than adds.
@@ -145,7 +146,7 @@ Other things worth building, roughly in order of value per unit of work:
 ## Things I decided that you might decide differently
 
 - **Filters open on the defensible subset** — category known, not a venue stall —
-  which shows ~5,000 of 9,452 unmatched. That is a claim about what is credible, not
+  which shows ~5,000 of 9,400 unmatched. That is a claim about what is credible, not
   a neutral default. All of it is one checkbox away.
 - **`VENUE_THRESHOLD = 5`.** See above.
 - **`restore_case` output is offered as a `name` tag value.** It is a guess

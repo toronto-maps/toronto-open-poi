@@ -15,7 +15,7 @@ roughly 10,300 of its features it carries, taken directly from OpenStreetMap:
 - and its coordinates, since a matched dot is drawn on the element a mapper would
   open rather than on the address point behind it.
 
-A further 1,069 features — the "OSM, unlicensed" layer — are nothing *but* OSM data.
+A further 1,065 features — the "OSM, unlicensed" layer — are nothing *but* OSM data.
 
 Under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) that makes the file
 a **Derivative Database**, not a Produced Work. Produced Works (a rendered tile, a
