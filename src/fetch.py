@@ -10,6 +10,8 @@ import os
 import time
 
 import requests
+from layerkit import overpass
+from layerkit.overpass import OsmUnavailable
 
 from src import config
 
@@ -42,9 +44,15 @@ def _download(url, name, force=False):
     print('get  %s' % name)
     r = requests.get(url, timeout=900)
     r.raise_for_status()
-    with open(path, 'wb') as fh:
-        fh.write(r.content)
+    _replace(path, r.content)
     return path
+
+
+def _replace(path, content):
+    """Write beside the file, then swap: a run cut short leaves the old copy whole."""
+    with open(path + '.part', 'wb') as fh:
+        fh.write(content)
+    os.replace(path + '.part', path)
 
 
 def _bracket(tag):
@@ -52,8 +60,9 @@ def _bracket(tag):
     return '"%s"~%s' % (key, rest) if rest else '"%s"' % key
 
 
-def _overpass(tags, name, force=False):
-    """One extract, rotating mirrors -- the public instance sheds load under 504."""
+def _overpass(tags, name, min_elements, force=False):
+    """One extract, trying the mirror list several times -- the public instance sheds
+    load under 504. layerkit refuses a reply that is too small or too old."""
     path = config.data(name)
     if os.path.exists(path) and os.path.getsize(path) and not force:
         print('have %s' % name)
@@ -62,22 +71,18 @@ def _overpass(tags, name, force=False):
     bbox = '%s,%s,%s,%s' % (south, west, north, east)
     body = ''.join('nwr[%s](%s);' % (_bracket(t), bbox) for t in tags)
     query = '[out:json][timeout:300];(%s);out center tags;' % body
-    for attempt in range(6):
-        for url in config.OVERPASS_MIRRORS:
-            host = url.split('/')[2]
-            try:
-                r = requests.post(url, data={'data': query}, timeout=300, headers=HEADERS)
-                if r.status_code == 200 and r.content[:1] == b'{':
-                    with open(path, 'wb') as fh:
-                        fh.write(r.content)
-                    print('get  %s <- %s (%d elements)'
-                          % (name, host, len(json.loads(r.content)['elements'])))
-                    return path
-                print('  .. %s %s' % (host, r.status_code))
-            except requests.RequestException as e:
-                print('  .. %s %s' % (host, type(e).__name__))
-        time.sleep(20 * (attempt + 1))
-    raise RuntimeError('every Overpass mirror refused %s' % name)
+    print('get  %s' % name)
+    for attempt in range(config.OVERPASS_ROUNDS):
+        if attempt:
+            time.sleep(config.OVERPASS_ROUND_WAIT)
+        for url in config.OVERPASS_URLS:
+            data = overpass.try_overpass(
+                url, query, user_agent=HEADERS['User-Agent'], timeout=300,
+                min_elements=min_elements, max_age_days=config.OSM_MAX_AGE_DAYS)
+            if data:
+                _replace(path, json.dumps(data).encode('utf-8'))
+                return path
+    raise OsmUnavailable('no Overpass mirror gave a usable %s' % name)
 
 
 def fetch(force=False):
@@ -88,17 +93,22 @@ def fetch(force=False):
               'dsh.zip', force)
     _download(_ckan_resource('bodysafe', lambda r: r.get('name') == 'bodysafe - 4326.geojson'),
               'bs.geojson', force)
-    _overpass(FOOD_TAGS, 'osm_food.json', force)
-    _overpass(BODY_TAGS, 'osm_body.json', force)
-    _overpass(BUILDING_TAGS, 'osm_buildings.json', force)
+    _overpass(FOOD_TAGS, 'osm_food.json', config.OSM_MIN_FOOD, force)
+    _overpass(BODY_TAGS, 'osm_body.json', config.OSM_MIN_BODY, force)
+    _overpass(BUILDING_TAGS, 'osm_buildings.json', config.OSM_MIN_BUILDINGS, force)
 
     # Dedup: an element tagged amenity=cafe AND shop=bakery answers both queries.
     # Mirrors also lag each other by a few percent, so both halves come from one run.
     merged = {}
+    stamps = []
     for name in ('osm_food.json', 'osm_body.json'):
         with open(config.data(name), encoding='utf-8') as fh:
-            for e in json.load(fh)['elements']:
-                merged[(e['type'], e['id'])] = e
+            data = json.load(fh)
+        stamps.append(data['osm3s']['timestamp_osm_base'])
+        for e in data['elements']:
+            merged[(e['type'], e['id'])] = e
     with open(config.data('osm.json'), 'w', encoding='utf-8') as fh:
-        json.dump({'elements': list(merged.values())}, fh)
+        # The older stamp of the two: the page shows it as the date of its OSM data.
+        json.dump({'osm3s': {'timestamp_osm_base': min(stamps)},
+                   'elements': list(merged.values())}, fh)
     print('merged %d distinct OSM POIs' % len(merged))

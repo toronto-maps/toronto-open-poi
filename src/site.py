@@ -57,6 +57,15 @@ def _orphan_feature(o, tag_index):
     ), geometry=dict(type='Point', coordinates=[round(o['lon'], 6), round(o['lat'], 6)]))
 
 
+def _source_dates():
+    """(licences, OSM): the day the older feed was downloaded, and the day the OSM data
+    itself is from -- apart from the build date, which says nothing about either."""
+    feeds = min(os.path.getmtime(config.data(n)) for n in ('ds.csv', 'bs.geojson'))
+    with open(config.data('osm.json'), encoding='utf-8') as fh:
+        stamp = json.load(fh)['osm3s']['timestamp_osm_base']
+    return date.fromtimestamp(feeds).isoformat(), stamp[:10]
+
+
 def build(records, orphans):
     os.makedirs(EXPLORER_DIR, exist_ok=True)
     legend = []
@@ -80,11 +89,13 @@ def build(records, orphans):
                     and not f['properties'].get('unknown'))
     with open(os.path.join(config.ASSETS_DIR, 'explorer.html.tmpl'), encoding='utf-8') as fh:
         html = fh.read()
+    licence_date, osm_date = _source_dates()
     for token, value in (
             ('NEW', counts['new']), ('ENRICH', counts['enrich']),
             ('CONFLICT', counts['conflict']), ('MATCHED', counts['matched']),
             ('NOTPOI', counts['not-poi']), ('ORPHAN', counts['orphan']),
             ('CREATABLE', creatable), ('TOTAL', len(feats)),
+            ('LICENCE_DATE', licence_date), ('OSM_DATE', osm_date),
             ('BUILD_DATE', date.today().isoformat())):
         html = html.replace('{{%s}}' % token,
                             '{:,}'.format(value) if isinstance(value, int) else value)

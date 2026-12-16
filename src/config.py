@@ -14,12 +14,27 @@ TORONTO_BBOX = (43.58, -79.64, 43.86, -79.11)
 
 CKAN = 'https://ckan0.cf.opendata.inter.prod-toronto.ca'
 
-OVERPASS_MIRRORS = (
+# First this machine's own Overpass (osm-extracts/overpass.py): all of Ontario, current
+# to the day before. Where nothing listens the public instance answers. The public
+# mirrors that used to follow are gone on purpose: overpass.osm.ch holds Switzerland and
+# answers a Toronto bbox with a valid empty list, and kumi.systems and private.coffee
+# have both answered in full from data months old.
+OVERPASS_URLS = (
+    'http://127.0.0.1:12345/api/interpreter',
     'https://overpass-api.de/api/interpreter',
-    'https://overpass.kumi.systems/api/interpreter',
-    'https://overpass.private.coffee/api/interpreter',
-    'https://overpass.osm.ch/api/interpreter',
 )
+OVERPASS_ROUNDS = 3
+OVERPASS_ROUND_WAIT = 60
+OSM_MAX_AGE_DAYS = 3
+# A reply under its floor is a wrong-region or truncated answer, not a week's mapping.
+# On 2026-09-16 the three extracts held 13,938, 2,835 and 101,407 elements.
+OSM_MIN_FOOD = 8000
+OSM_MIN_BODY = 1500
+OSM_MIN_BUILDINGS = 60000
+
+# Fewer establishments than this (21,917 on 2026-09-16) means a feed came back broken,
+# and a build would publish most of the city's licences as gone.
+MIN_ESTABLISHMENTS = 15000
 
 # OSM tags a DineSafe premise could plausibly already be mapped as.
 FOOD_KINDS = frozenset('''

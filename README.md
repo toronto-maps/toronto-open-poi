@@ -60,7 +60,15 @@ python run.py fetch     # both feeds, DineSafe's frozen archive, two Overpass ex
 python run.py build     # reduce, classify against OSM, render site/explorer/
 python run.py serve     # http://127.0.0.1:8777/explorer/
 python run.py publish   # force-push site/ to the gh-pages branch
+python run.py update    # re-download, build and publish: what the weekly task runs
 ```
+
+The published page is rebuilt every Tuesday at 10:00 by the Windows task
+`kk-TorontoOpenPoi` (`schedule-add.ps1` registers it, `run-scheduled.cmd` is what it
+runs, `logs/scheduler.log` is where it writes). If the City portal or Overpass does not
+answer, or a feed comes back far too small, nothing is published and the old page stays.
+The page header gives the licence date and the OSM date apart from the build date. Each
+run overwrites the last download; no dated pulls are kept yet.
 
 ![A candidate's popup: a tag-by-tag comparison of what OSM has against what the licence
 says, with the tags an edit would add picked out in green and the one disagreement in
@@ -89,7 +97,7 @@ acting on it would mean:
 
 The filters open on the defensible subset: the **~5,000 premises** that are unmatched,
 whose category is known, and that do not share a mall or stadium address with four
-others. All ~9,400 unmatched are there behind the toggles, and the header counts follow
+others. All ~10,000 unmatched are there behind the toggles, and the header counts follow
 whatever you filter to. `run.py build` prints the exact figures for the current pull.
 
 Click a row to centre it, then <kbd>O</kbd> opens that spot on openstreetmap.org and
@@ -109,7 +117,7 @@ first. No import has been proposed, and this is not one.
 
 **The code and the published data are not under the same terms**, and the reason is
 worth knowing: `candidates.geojson` carries OSM element ids, tag values and
-coordinates for ~10,300 features, and 1,065 features that are nothing but OSM data.
+coordinates for ~10,900 features, and ~1,000 features that are nothing but OSM data.
 Under ODbL that makes it a *derivative database*, not a produced work, so the
 share-alike condition applies to the file itself.
 

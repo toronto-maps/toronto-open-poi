@@ -1,5 +1,6 @@
 data/
 site/
+logs/
 notes/scripts/data/
 __pycache__/
 .gh-pages-index

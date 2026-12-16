@@ -21,10 +21,8 @@ GeoJSON that `fetch` could pull directly. Either fetch the address points like t
 other three inputs, or make the path an env var with a clear failure message. The
 first is better: it removes the sibling dependency entirely.
 
-**A cold run has never been done.** `fetch` has only ever short-circuited on files
-copied in from the survey. The CKAN predicates resolve and `_bracket` builds valid
-Overpass, both checked — but `rm -rf data/ && python run.py fetch` end to end has not
-been. Do that before telling anyone to clone it.
+**A full re-download works** (`python run.py fetch --force`, first done 2026-12-15: all
+six files in 15 s against this machine's own Overpass).
 
 **No tests.** Four real bugs in `restore_case`, `parse_address`, `_twin_key` and
 `tags.source_tags` were caught by looking at screenshots, which is not a method.
@@ -129,13 +127,13 @@ Other things worth building, roughly in order of value per unit of work:
    at a 0.16% contradiction rate, on points already imported to OSM, where the City
    models no postcode at all. No conflation, no categories, no names. Still the
    cheapest real product here and still unbuilt.
-2. **A weekly rebuild.** Both feeds refresh daily; the published page is a fixed
-   snapshot and starts drifting immediately. Siblings use a GitHub Action or
-   `schedule-add.ps1`. Whichever, the page should show the OSM extract date
-   separately from the build date — right now one date implies both are fresh.
+2. **Keeping the pulls.** The weekly rebuild exists since 2026-12-15
+   (`kk-TorontoOpenPoi`, Tuesdays 10:00) but each run overwrites the last download.
+   Only the 2026-09-16 pull is set aside, in `data/pull-2026-09-16/` (not in git);
+   it is the one earlier snapshot of the re-keying described above.
 3. **MapRoulette export.** The `new` and `enrich` sets are already the right shape,
    and MapRoulette gives per-task review, which is the honest way to use this.
-4. **The `orphan` layer as a closure detector.** 1,065 OSM POIs at a confirmed
+4. **The `orphan` layer as a closure detector.** ~1,000 OSM POIs at a confirmed
    Toronto address with no licence behind them. Cross-referenced against DineSafe's
    last-inspection dates, that is a "probably closed, please survey" list — useful to
    OSM in a way nothing else here is, because it removes rather than adds.
@@ -146,7 +144,7 @@ Other things worth building, roughly in order of value per unit of work:
 ## Things I decided that you might decide differently
 
 - **Filters open on the defensible subset** — category known, not a venue stall —
-  which shows ~5,000 of 9,400 unmatched. That is a claim about what is credible, not
+  which shows ~5,000 of ~10,000 unmatched. That is a claim about what is credible, not
   a neutral default. All of it is one checkbox away.
 - **`VENUE_THRESHOLD = 5`.** See above.
 - **`restore_case` output is offered as a `name` tag value.** It is a guess

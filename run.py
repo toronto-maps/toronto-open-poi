@@ -5,6 +5,7 @@
     python run.py serve [--port N]  serve site/ and open the explorer
     python run.py publish           force-push site/ to the gh-pages branch
     python run.py all               fetch, build, serve
+    python run.py update            re-download, build, publish (the weekly scheduled task)
 """
 import argparse
 import http.server
@@ -16,6 +17,10 @@ import webbrowser
 
 from src import config
 
+# Nothing was published and trying again later may work: no usable link, or the City
+# portal or Overpass did not answer. run-scheduled.cmd retries on this code only.
+EXIT_TRY_AGAIN = 75
+
 
 def cmd_fetch(args):
     from src import fetch
@@ -26,6 +31,9 @@ def cmd_build(args):
     from src import classify, reduce, site
     records, gaz = reduce.establishments()
     print('%s establishments reduced from both feeds' % '{:,}'.format(len(records)))
+    if len(records) < config.MIN_ESTABLISHMENTS:
+        sys.exit('under the %s floor -- a feed looks broken; nothing built'
+                 % '{:,}'.format(config.MIN_ESTABLISHMENTS))
     records, orphans = classify.classify(records, gaz)
     site.build(records, orphans)
 
@@ -59,6 +67,21 @@ def cmd_publish(args):
     publish.publish()
 
 
+def cmd_update(args):
+    import requests
+    from addressvault import LinkUnavailable, net
+    from layerkit.overpass import OsmUnavailable
+    from src import fetch
+    try:
+        net.wait_for_link(wait=False)
+        fetch.fetch(force=True)
+    except (LinkUnavailable, OsmUnavailable, requests.RequestException) as e:
+        print('nothing published: %s: %s' % (type(e).__name__, e))
+        sys.exit(EXIT_TRY_AGAIN)
+    cmd_build(args)
+    cmd_publish(args)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -84,6 +107,9 @@ def main():
     p.add_argument('--port', type=int, default=8777)
     p.add_argument('--no-open', action='store_true')
     p.set_defaults(func=lambda a: (cmd_fetch(a), cmd_build(a), cmd_serve(a)))
+
+    p = sub.add_parser('update', help='re-download everything, build and publish')
+    p.set_defaults(func=cmd_update)
 
     args = ap.parse_args()
     args.func(args)
