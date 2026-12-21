@@ -5,8 +5,10 @@ surviving source of the establishment category), and two Overpass extracts -- th
 POIs to conflate against, and addressed buildings, to tell whether adding an address
 to a POI node would merely duplicate the one already on its building.
 """
+import datetime
 import json
 import os
+import shutil
 import time
 
 import requests
@@ -24,6 +26,9 @@ FOOD_TAGS = (
 )
 BODY_TAGS = ('shop~"^(hairdresser|beauty|tattoo|piercing|massage|nail)$"',)
 BUILDING_TAGS = ('building"]["addr:housenumber',)
+
+# The feeds the City overwrites: what each dated pull keeps.
+KEPT = ('ds.csv', 'bs.geojson')
 
 
 def _ckan_resource(package, predicate):
@@ -83,6 +88,23 @@ def _overpass(tags, name, min_elements, force=False):
                 _replace(path, json.dumps(data).encode('utf-8'))
                 return path
     raise OsmUnavailable('no Overpass mirror gave a usable %s' % name)
+
+
+def keep_pull(day=None):
+    """Copy the two City feeds to data/pull-YYYY-MM-DD/, where no later run touches them.
+
+    The City overwrites both feeds, so a place opening, closing or being re-keyed shows
+    only in the difference between pulls. The archive never changes and OSM keeps its
+    own history, so neither is copied.
+    """
+    day = day or datetime.date.today().isoformat()
+    folder = config.data('pull-%s' % day)
+    os.makedirs(folder, exist_ok=True)
+    for name in KEPT:
+        shutil.copy2(config.data(name), os.path.join(folder, name + '.part'))
+        os.replace(os.path.join(folder, name + '.part'), os.path.join(folder, name))
+    print('kept %s in %s' % (' and '.join(KEPT), folder))
+    return folder
 
 
 def fetch(force=False):

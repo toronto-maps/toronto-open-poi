@@ -14,6 +14,12 @@ Then you can later ask when a place opened, when it closed and what it was calle
 time. Whether the portal already retains history is listed below as unconfirmed; if it does,
 open question 1 gets a different answer.
 
+**Decided 2026-12-21: history is still the purpose, and the survey map is its first use.**
+Each weekly run copies the two City feeds to `data/pull-YYYY-MM-DD/` and nothing touches
+them again. That is all the store there is for now: plain dated folders, on this machine
+only, not in git and not backed up. It settles the snapshot half of open question 1 and
+leaves question 2 open, since any later store can load the folders.
+
 ## Open questions
 
 Decisions deliberately not made yet. Decide them on purpose.
@@ -21,7 +27,8 @@ Decisions deliberately not made yet. Decide them on purpose.
 1. **What "accumulate" means.** Dated full snapshots, or a diffed change log, or both?
    DineSafe is an inspection log — its rows naturally pile up over time on their own. But
    establishments open, close and rename, and *that* history only exists in the difference
-   between snapshots. The POI value is in the second thing.
+   between snapshots. The POI value is in the second thing. *Dated full snapshots are kept
+   since 2026-12-21; whether a change log is built on top of them is still open.*
 2. **Own store, or reuse `address-vault`.** `~/Code/address-vault` is already a tiered
    hot/cold snapshot store with a restic backend and a dated-read API, built for city
    address dumps. Is this a second consumer of that library, a fork of the pattern, or
@@ -68,7 +75,9 @@ The published page is rebuilt every Tuesday at 10:00 by the Windows task
 runs, `logs/scheduler.log` is where it writes). If the City portal or Overpass does not
 answer, or a feed comes back far too small, nothing is published and the old page stays.
 The page header gives the licence date and the OSM date apart from the build date. Each
-run overwrites the last download; no dated pulls are kept yet.
+run overwrites the last download, and once the build has passed it copies `ds.csv` and
+`bs.geojson` to `data/pull-YYYY-MM-DD/`, about 59 MB a week. The archive and the OSM
+extracts are not copied: the first never changes and OSM keeps its own history.
 
 ![A candidate's popup: a tag-by-tag comparison of what OSM has against what the licence
 says, with the tags an edit would add picked out in green and the one disagreement in
@@ -142,7 +151,7 @@ that survey; `src/` is the working version of the same logic.
 **[`notes/handoff.md`](notes/handoff.md) is where to start.** It lists what is known to
 be wrong, what is suspected and unmeasured, and what is worth building next — including
 the one thing that stops anyone else building this at all (the gazetteer path) and the
-fact that the capture-and-accumulate machinery this project is named for does not exist
-yet.
+fact that the capture-and-accumulate machinery this project is named for is so far only
+a dated folder per week, with nothing reading them.
 
 Next step when the project earns it: `/gh-init` from inside this folder for a GitHub remote.

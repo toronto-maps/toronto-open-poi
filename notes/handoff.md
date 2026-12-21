@@ -108,18 +108,23 @@ with fuzzier street matching before writing them off as noise.
 
 ---
 
-## The thing this project was actually for, still unbuilt
+## The thing this project was actually for, barely begun
 
 The README's first line is **"capturing and accumulating"**. The explorer is a
-current-state tool; nothing keeps history yet. Open questions 1 and 2 are still open.
+current-state tool. **Kosta decided on 2026-12-21 that history is still the purpose**, and
+chose the cheap way to start: since then `update` copies `ds.csv` and `bs.geojson` to
+`data/pull-YYYY-MM-DD/` after a passing build (`fetch.keep_pull`). The folders are on this
+machine only, not in git, not backed up, and nothing reads them yet. Open question 2 and
+the change-log half of question 1 are still open.
 
 The survey found a reason to hurry: **DineSafe's CRM migration is in flight right
 now**, re-keying premises from numeric ids to Salesforce ones, unevenly, and
 duplicating some of their history. 839 premises are currently the same shopfront
-filed twice. That transition is only observable in the difference between snapshots,
-and nobody is taking any. `address-vault` already does tiered dated snapshots and
+filed twice. That transition is only observable in the difference between snapshots.
+Two exist from before the weekly copy: `data/pull-2026-09-16/` and
+`data/pull-2026-12-15/`. `address-vault` already does tiered dated snapshots and
 needs one small generalisation — a `csv` format alongside `geojson` — to take these
-feeds.
+feeds; that is where backup would come from, and it is not decided.
 
 Other things worth building, roughly in order of value per unit of work:
 
@@ -127,10 +132,9 @@ Other things worth building, roughly in order of value per unit of work:
    at a 0.16% contradiction rate, on points already imported to OSM, where the City
    models no postcode at all. No conflation, no categories, no names. Still the
    cheapest real product here and still unbuilt.
-2. **Keeping the pulls.** The weekly rebuild exists since 2026-12-15
-   (`kk-TorontoOpenPoi`, Tuesdays 10:00) but each run overwrites the last download.
-   Only the 2026-09-16 pull is set aside, in `data/pull-2026-09-16/` (not in git);
-   it is the one earlier snapshot of the re-keying described above.
+2. **Reading the pulls.** They are kept weekly now (see above), and nothing compares
+   them. A diff of two pulls by establishment id would show the re-keying, and is the
+   first real use of the history.
 3. **MapRoulette export.** The `new` and `enrich` sets are already the right shape,
    and MapRoulette gives per-task review, which is the honest way to use this.
 4. **The `orphan` layer as a closure detector.** ~1,000 OSM POIs at a confirmed

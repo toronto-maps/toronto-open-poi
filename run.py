@@ -79,6 +79,9 @@ def cmd_update(args):
         print('nothing published: %s: %s' % (type(e).__name__, e))
         sys.exit(EXIT_TRY_AGAIN)
     cmd_build(args)
+    # After the build, so a feed that came back broken is not filed as a pull; before
+    # the publish, so a failed push does not cost the week.
+    fetch.keep_pull()
     cmd_publish(args)
 
 
