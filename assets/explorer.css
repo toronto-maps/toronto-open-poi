@@ -325,6 +325,8 @@ td.tags { white-space: nowrap; }
 }
 .pill.add { background: #e8f5f2; color: #0f5d58; }
 .pill.diff { background: #fdecef; color: var(--new); }
+.pill.hist { background: #ece6f5; color: #4d3572; }
+[hidden] { display: none !important; }
 
 @media (max-width: 900px) {
   .layout { flex-direction: column; }

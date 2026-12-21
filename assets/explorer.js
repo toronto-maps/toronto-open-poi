@@ -115,6 +115,20 @@ function facts(p) {
   if (p.inspected) rows.push(['Last inspected', `${p.inspected} — ${p.status || ''}`]);
   if (p.venue > 1) rows.push(['Premises at this address', String(p.venue)]);
   if (p.unknown) rows.push(['Category', 'not recoverable — licensed after the 2023 archive']);
+  if (p.hist === 'new') {
+    rows.push(['New in the feed', `absent from the ${p.since} pull`
+      + (p.first ? `, first inspected ${p.first}` : '')]);
+  }
+  if (p.hist === 'renamed') rows.push(['Renamed', `licensed as ${p.hname[0]} in the ${p.hname[1]} pull`]);
+  if (p.hist === 'replaced') {
+    rows.push(['Replaced', `${p.hname[0]} was licensed here, last in the ${p.hname[1]} pull`]);
+  }
+  if (p.hist === 'ended') {
+    rows.push(['Licence gone', `${p.hname[0]} was licensed here, last in the ${p.hname[1]} pull`]);
+  }
+  (p.was || []).forEach(([name, day]) => {
+    if (!p.hname || p.hname[0] !== name) rows.push(['Earlier name', `${name}, last in the ${day} pull`]);
+  });
   if (p.twins) rows.push(['Also licensed as', `${p.twins} superseded id(s), collapsed`]);
   if (p.m !== undefined && p.m !== null && p.osm) rows.push(['Distance to that element', `${p.m} m`]);
   if (p.dup) rows.push(['Caution', 'the building here already carries this address']);
@@ -151,10 +165,11 @@ function passesFilters(f) {
   const body = document.getElementById('only-body').checked;
   if (food && p.src !== 'dinesafe') return false;
   if (body && p.src !== 'bodysafe') return false;
+  if (document.getElementById('only-hist').checked && !p.hist) return false;
   const q = document.getElementById('filter').value.trim().toLowerCase();
   if (q) {
-    const hay = [p.name, p.readable, p.addr, p.type, p.postcode, p.osm]
-      .filter(Boolean).join(' ').toLowerCase();
+    const hay = [p.name, p.readable, p.addr, p.type, p.postcode, p.osm, p.hname && p.hname[0]]
+      .concat((p.was || []).map(w => w[0])).filter(Boolean).join(' ').toLowerCase();
     if (!hay.includes(q)) return false;
   }
   return true;
@@ -204,7 +219,8 @@ function fillTable() {
       + `${esc(p.readable || p.name || '(unnamed)')}</td>`
       + `<td>${esc(p.addr || '')}</td>`
       + `<td class="tags">${adds ? `<span class="pill add">+${adds}</span>` : ''}`
-      + `${clashes ? `<span class="pill diff">≠${clashes}</span>` : ''}</td>`
+      + `${clashes ? `<span class="pill diff">≠${clashes}</span>` : ''}`
+      + `${p.hist ? `<span class="pill hist">${esc(p.hist)}</span>` : ''}</td>`
       + `<td class="links"><a href="${osmUrl(p, lat, lon)}" target="_blank" rel="noopener">OSM</a>`
       + ` · <a href="${idUrl(p, lat, lon)}" target="_blank" rel="noopener">iD</a></td>`;
     tr.addEventListener('click', ev => {
@@ -253,6 +269,8 @@ function init() {
       tagLegend = data.tagLegend || [];
       reasons = data.reasons || {};
       all = data.features;
+      /* Built with no earlier pull to compare against: there is nothing to filter on. */
+      if (!all.some(f => f.properties.hist)) document.getElementById('hist-label').hidden = true;
       redraw();
     })
     .catch(err => {
@@ -262,7 +280,8 @@ function init() {
     });
 
   ['show-new', 'show-enrich', 'show-conflict', 'show-matched', 'show-orphan',
-    'show-not-poi', 'hide-venues', 'show-unknown', 'only-food', 'only-body'].forEach(id => {
+    'show-not-poi', 'hide-venues', 'show-unknown', 'only-food', 'only-body',
+    'only-hist'].forEach(id => {
     document.getElementById(id).addEventListener('change', redraw);
   });
   let t;

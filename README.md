@@ -36,6 +36,8 @@ Decisions deliberately not made yet. Decide them on purpose.
 3. **What the POI output is for.** A dataset that sits there, an OSM conflation feed, a
    beholder-style watcher that reports changes, a MapRoulette challenge? This decides the
    shape of everything downstream and nothing upstream, so it can wait — but not forever.
+   *Partly answered 2026-12-21: the history is shown on the survey map wherever it helps
+   mapping. The other uses are still open.*
 4. **What comes after these two.** Which Toronto open datasets are POI-shaped enough to
    join this? Naming a few now would tell you whether the capture layer should be generic
    or hand-written per source.
@@ -116,6 +118,23 @@ so they sit on the health unit's own geocode, which the survey found to be off b
 metres about a third of the time. Pale dots are premises whose category DineSafe dropped in
 2023 and the archive cannot recover.
 
+**History is shown where it helps a mapper, and nowhere else** (decided 2026-12-21). Each
+build compares the pull against the earlier ones kept in `data/pull-*/` and marks four
+things, with a pill in the table, a line in the popup and the `Only changed since` filter:
+
+| | |
+|---|---|
+| **new** | absent from a pull in the last six months and first inspected after it — a recent opening, so likely unmapped and likely still there |
+| **renamed** | a name conflict where OSM has the name this licence carried in an earlier pull |
+| **replaced** | a name conflict where OSM has a business that was licensed at this address in an earlier pull and no longer is |
+| **ended** | an OSM POI no licence matches, whose name was licensed at its address in an earlier pull |
+
+Between the 2026-09-16 and 2026-12-15 pulls that was 925 new, 3 renamed, 5 replaced and 4
+ended. The last three are few because the record is three months long, and each is a
+near-certain edit. DineSafe almost never drops a premise (7 in those three months), so
+**ended** comes from BodySafe in practice. A build with no earlier pull on disk shows none
+of this. `src/history.py` holds the rules.
+
 **It is a survey queue, not an import.** Nothing here has been checked against the
 ground. Anyone editing OpenStreetMap from it should read the
 [Import Guidelines](https://wiki.openstreetmap.org/wiki/Import/Guidelines) and the
@@ -152,6 +171,6 @@ that survey; `src/` is the working version of the same logic.
 be wrong, what is suspected and unmeasured, and what is worth building next — including
 the one thing that stops anyone else building this at all (the gazetteer path) and the
 fact that the capture-and-accumulate machinery this project is named for is so far only
-a dated folder per week, with nothing reading them.
+a dated folder per week, read by the explorer's history marks and nothing else.
 
 Next step when the project earns it: `/gh-init` from inside this folder for a GitHub remote.

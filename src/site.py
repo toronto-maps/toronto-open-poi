@@ -20,6 +20,9 @@ REASONS = {
     'dupaddr': 'the building here already carries this address',
     'clash': 'OSM has a POI at this address, none by this name',
     'orphan': 'mapped in OSM at a Toronto address, but no licence matches it',
+    # From the kept pulls (src/history.py); they replace 'clash' where history explains it.
+    'renamed': 'OSM has the name this licence carried in an earlier pull: renamed since',
+    'replaced': 'OSM has a business licensed at this address in an earlier pull and not now',
 }
 
 
@@ -42,19 +45,35 @@ def _feature(rec, tag_index):
         props['unknown'] = True
     if rec.get('also_licensed_as'):
         props['twins'] = len(rec['also_licensed_as'])
+    _history(rec, props)
     return dict(type='Feature', properties={k: v for k, v in props.items() if v not in (None, '')},
                 geometry=dict(type='Point', coordinates=[round(rec['alon'], 6),
                                                          round(rec['alat'], 6)]))
 
 
+def _history(rec, props):
+    """What the kept pulls add: the kind of evidence, and the name and pull behind it."""
+    if rec.get('hist'):
+        props['hist'] = rec['hist']
+    if rec.get('hist_since'):
+        props['since'] = rec['hist_since']
+        props['first'] = rec.get('first_inspection')
+    if rec.get('hist_name'):
+        props['hname'] = list(rec['hist_name'])
+    if rec.get('was'):
+        props['was'] = [list(w) for w in rec['was'][:3]]
+
+
 def _orphan_feature(o, tag_index):
-    return dict(type='Feature', properties=dict(
+    props = dict(
         src='osm', verdict='orphan', name=o['name'], osm=o['id'], kind=o['kind'],
         diff=[[tag_index(k), v, None, tags.OSM_ONLY] for k, v in sorted(o['tags'].items())
               if k in config.OSM_TAGS_KEPT],
         addr=' '.join(x for x in (o['housenumber'], o['street']) if x),
         reason='orphan',
-    ), geometry=dict(type='Point', coordinates=[round(o['lon'], 6), round(o['lat'], 6)]))
+    )
+    _history(o, props)
+    return dict(type='Feature', properties=props, geometry=dict(type='Point', coordinates=[round(o['lon'], 6), round(o['lat'], 6)]))
 
 
 def _source_dates():
@@ -66,7 +85,7 @@ def _source_dates():
     return date.fromtimestamp(feeds).isoformat(), stamp[:10]
 
 
-def build(records, orphans):
+def build(records, orphans, since=None):
     os.makedirs(EXPLORER_DIR, exist_ok=True)
     legend = []
     seen = {}
@@ -96,6 +115,7 @@ def build(records, orphans):
             ('NOTPOI', counts['not-poi']), ('ORPHAN', counts['orphan']),
             ('CREATABLE', creatable), ('TOTAL', len(feats)),
             ('LICENCE_DATE', licence_date), ('OSM_DATE', osm_date),
+            ('SINCE', since or ''),
             ('BUILD_DATE', date.today().isoformat())):
         html = html.replace('{{%s}}' % token,
                             '{:,}'.format(value) if isinstance(value, int) else value)
@@ -118,4 +138,8 @@ def build(records, orphans):
         print('  %-9s %6s' % (v, '{:,}'.format(counts[v])))
     print('  %-9s %6s  (new, category known, outside a >=%d-premise venue)'
           % ('creatable', '{:,}'.format(creatable), config.VENUE_THRESHOLD))
+    if since:
+        hist = collections.Counter(f['properties'].get('hist') for f in feats)
+        print('  history since %s: %s' % (since, ', '.join(
+            '%s %s' % ('{:,}'.format(hist[h]), h) for h in ('new', 'renamed', 'replaced', 'ended'))))
     return counts

@@ -114,8 +114,23 @@ The README's first line is **"capturing and accumulating"**. The explorer is a
 current-state tool. **Kosta decided on 2026-12-21 that history is still the purpose**, and
 chose the cheap way to start: since then `update` copies `ds.csv` and `bs.geojson` to
 `data/pull-YYYY-MM-DD/` after a passing build (`fetch.keep_pull`). The folders are on this
-machine only, not in git, not backed up, and nothing reads them yet. Open question 2 and
-the change-log half of question 1 are still open.
+machine only, not in git and not backed up. Open question 2 and the change-log half of
+question 1 are still open.
+
+**Kosta also decided that day to show history on the map where it helps mapping.**
+`src/history.py` compares each build with the kept pulls and marks premises `new`,
+`renamed`, `replaced` or `ended` (the README has the definitions and the first counts:
+925, 3, 5, 4). What to know before changing it:
+
+- An id new to the feed is not a new shop. Of 1,963 DineSafe ids that appeared between
+  the September and December pulls, 792 were re-keyed twins of a shopfront already there
+  and 397 more had a first inspection older than the September pull that lacked them. `new` therefore
+  also needs a first inspection later than the pull the premise was absent from, and no
+  category in the 2019–2023 archive.
+- `new` stops applying 183 days after that pull (`NEW_WINDOW_DAYS`), an arbitrary figure.
+- Each pull folder gets a `premises.json` summary on first read, so a build does not
+  parse every kept CSV again. Delete it to force a re-read.
+- None of the four has been checked on the ground.
 
 The survey found a reason to hurry: **DineSafe's CRM migration is in flight right
 now**, re-keying premises from numeric ids to Salesforce ones, unevenly, and
@@ -132,9 +147,9 @@ Other things worth building, roughly in order of value per unit of work:
    at a 0.16% contradiction rate, on points already imported to OSM, where the City
    models no postcode at all. No conflation, no categories, no names. Still the
    cheapest real product here and still unbuilt.
-2. **Reading the pulls.** They are kept weekly now (see above), and nothing compares
-   them. A diff of two pulls by establishment id would show the re-keying, and is the
-   first real use of the history.
+2. **Reading the pulls further.** The explorer marks what helps a mapper (see above).
+   Nothing yet reports the re-keying itself, or address changes under one id (31 in
+   DineSafe between the first two pulls), which the map does not show.
 3. **MapRoulette export.** The `new` and `enrich` sets are already the right shape,
    and MapRoulette gives per-task review, which is the honest way to use this.
 4. **The `orphan` layer as a closure detector.** ~1,000 OSM POIs at a confirmed

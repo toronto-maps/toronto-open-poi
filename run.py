@@ -28,14 +28,14 @@ def cmd_fetch(args):
 
 
 def cmd_build(args):
-    from src import classify, reduce, site
+    from src import classify, history, reduce, site
     records, gaz = reduce.establishments()
     print('%s establishments reduced from both feeds' % '{:,}'.format(len(records)))
     if len(records) < config.MIN_ESTABLISHMENTS:
         sys.exit('under the %s floor -- a feed looks broken; nothing built'
                  % '{:,}'.format(config.MIN_ESTABLISHMENTS))
     records, orphans = classify.classify(records, gaz)
-    site.build(records, orphans)
+    site.build(records, orphans, since=history.annotate(records, orphans))
 
 
 def cmd_serve(args):

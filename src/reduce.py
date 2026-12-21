@@ -133,10 +133,21 @@ def _latest(rows, key_of, date_of):
     return [v[1] for v in best.values()]
 
 
+def _first(rows, key_of, date_of):
+    """Earliest inspection date per establishment."""
+    first = {}
+    for r in rows:
+        k, d = key_of(r), date_of(r)
+        if d and (k not in first or d < first[k]):
+            first[k] = d
+    return first
+
+
 def dinesafe():
     with open(config.data('ds.csv'), encoding='utf-8-sig') as fh:
         rows = list(csv.DictReader(fh))
     types = _archive_types()
+    first = _first(rows, lambda x: x['estId'], lambda x: x['inspectionDate'])
     out = []
     for r in _latest(rows, lambda x: x['estId'], lambda x: x['inspectionDate']):
         addr, unit, pc = parse_address(r['address'])
@@ -145,6 +156,7 @@ def dinesafe():
             name=r['estName'], addr=addr, unit=unit, postcode=pc, key=split_key(addr),
             lat=float(r['latitude']), lon=float(r['longitude']),
             type=types.get(r['oldEstId']), last_inspection=r['inspectionDate'],
+            first_inspection=first.get(r['estId']),
             status=r['inspectionStatus'], phone=r['phone'],
         ))
     return out
@@ -157,6 +169,7 @@ def bodysafe():
     by_est = collections.defaultdict(set)
     for r in rows:
         by_est[str(r['estId'])].add(r['srvType'])
+    first = _first(rows, lambda x: str(x['estId']), lambda x: x['insDate'])
     out = []
     for r in _latest(rows, lambda x: str(x['estId']), lambda x: x['insDate'] or ''):
         addr, unit, pc = parse_address(r['addrFull'])
@@ -167,6 +180,7 @@ def bodysafe():
             name=r['estName'], addr=addr, unit=unit, postcode=pc, key=split_key(addr),
             lat=lat, lon=lon,
             type=' + '.join(sorted(by_est[est])), last_inspection=r['insDate'],
+            first_inspection=first.get(est),
             status=r['insStatus'], phone=None,
         ))
     return out

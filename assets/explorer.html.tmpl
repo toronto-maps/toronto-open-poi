@@ -72,11 +72,16 @@
         <label><input type="checkbox" id="show-unknown"> Include unknown category</label>
         <label><input type="checkbox" id="only-food"> DineSafe only</label>
         <label><input type="checkbox" id="only-body"> BodySafe only</label>
+        <label id="hist-label" title="New premises, renames, turnovers and vanished licences, found by comparing this pull with the ones kept since {{SINCE}}">
+          <input type="checkbox" id="only-hist"> Only changed since {{SINCE}}</label>
         <input type="search" id="filter" placeholder="Filter by name, address or type...">
       </div>
       <p class="hint">
         The table lists what is on screen; <span class="pill add">+n</span> is tags the
-        licence would add, <span class="pill diff">&ne;n</span> tags the two disagree on.
+        licence would add, <span class="pill diff">&ne;n</span> tags the two disagree on,
+        and <span class="pill hist">new</span> <span class="pill hist">renamed</span>
+        <span class="pill hist">replaced</span> <span class="pill hist">ended</span> what
+        earlier pulls of the licences show changed.
         Click a row to centre it and open the full tag comparison, then
         <kbd>O</kbd> opens that spot on openstreetmap.org and <kbd>I</kbd> in the iD
         editor &mdash; on the matched element where there is one, at the address
